@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>MD2Card - Markdown 排版与卡片生成器</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="https://unpkg.com/modern-css-reset/dist/reset.min.css" />
+    <link rel="stylesheet" href="./md.css" />
+    <!-- 引入手写体字体 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-lite-webfont@1.1.0/style.css" />
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/marked@4.3.0/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="app-header-left">
+          <div class="logo-mark">MD</div>
+          <div class="logo-title">MD2Card</div>
+        </div>
+        <div class="app-header-right">
+          <div class="mode-toggle" id="modeToggle">
+            <button class="mode-toggle-btn active" data-mode="wechat">公众号文章</button>
+            <button class="mode-toggle-btn" data-mode="card">知识卡片</button>
+          </div>
+          <button class="btn btn-primary" id="exportBtn">
+            <span class="icon">⬇</span>
+            <span>导出</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="app-main">
+        <section class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Markdown 编辑器</div>
+            <span class="tag-soft">源文档</span>
+          </div>
+          <div class="panel-body">
+            <div class="toolbar" id="editorToolbar">
+              <div class="toolbar-group">
+                <button data-action="h1">H1</button>
+                <button data-action="h2">H2</button>
+                <button data-action="h3">H3</button>
+              </div>
+              <div class="toolbar-group">
+                <button data-action="bold">B</button>
+                <button data-action="italic">I</button>
+                <button data-action="strike">S</button>
+              </div>
+              <div class="toolbar-group">
+                <button data-action="link">链接</button>
+                <button data-action="image">图片</button>
+              </div>
+              <div class="toolbar-group">
+                <button data-action="quote">引用</button>
+                <button data-action="code">代码</button>
+              </div>
+              <div class="toolbar-group">
+                <button data-action="ul">• 列表</button>
+                <button data-action="ol">1. 列表</button>
+              </div>
+              <div class="toolbar-group">
+                <button data-action="hr">分割线</button>
+                <button data-action="table">表格</button>
+              </div>
+            </div>
+            <div class="editor-area">
+              <textarea id="editor" class="editor-textarea"></textarea>
+              <div class="editor-status" id="editorStatus">
+                <span>行 1, 列 1</span>
+                <span>字数 0</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <div class="panel-title">预览</div>
+            <span class="badge-mode" id="previewModeBadge">公众号模式</span>
+          </div>
+          <div class="panel-body">
+            <div class="preview-toolbar">
+              <div class="preview-toolbar-left">
+                <span class="icon">👁</span>
+                <span id="previewHint">公众号排版预览</span>
+              </div>
+              <div class="preview-toolbar-right">
+                <span id="zoomLabel">100%</span>
+              </div>
+            </div>
+            <div class="preview-container" id="previewContainer">
+              <div class="preview-placeholder">开始在左侧输入或粘贴 Markdown 文本</div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="panel">
+          <div class="panel-header">
+            <div class="panel-title">模式与主题设置</div>
+          </div>
+          <div class="panel-body panel-scroll">
+            <div>
+              <div class="section-title">当前模式</div>
+              <div class="section-sub" id="modeDesc">公众号模式：复制排版到公众号后台</div>
+            </div>
+
+            <div style="margin-top: 8px">
+              <div class="section-title">主题</div>
+              <div class="section-sub">控制字体、颜色与基础布局风格</div>
+              <div class="theme-list" id="themeList"></div>
+            </div>
+
+            <div style="margin-top: 10px">
+              <div class="section-title">排版微调</div>
+              <div class="form-row">
+                <span style="width: 70px">基础字号</span>
+                <input
+                  type="number"
+                  id="baseFontSizeInput"
+                  class="input-number"
+                  value="16"
+                  min="12"
+                  max="22"
+                />
+                <span>px</span>
+              </div>
+            </div>
+
+            <div style="margin-top: 10px" id="cardSettings">
+              <div class="section-title">卡片模式设置</div>
+              <div class="section-sub">仅在知识卡片模式下生效</div>
+
+              <div style="margin-top: 6px">
+                <div class="form-row">
+                  <span style="width: 70px">分卡规则</span>
+                  <span style="font-size: 12px">使用 <code>---</code> 作为分隔符</span>
+                </div>
+                <button class="link-like" id="insertSplitterBtn">在光标处插入分隔符</button>
+              </div>
+
+              <div style="margin-top: 8px">
+                <div class="form-row">
+                  <span style="width: 70px">卡片比例</span>
+                  <div class="segmented" id="ratioSegmented">
+                    <button data-ratio="3:4" class="active">3:4</button>
+                    <button data-ratio="4:3">4:3</button>
+                  </div>
+                </div>
+              </div>
+
+              <div style="margin-top: 8px">
+                <div class="form-row">
+                  <span style="width: 70px">导出格式</span>
+                  <div class="segmented" id="formatSegmented">
+                    <button data-format="png" class="active">PNG</button>
+                    <button data-format="jpg">JPG</button>
+                  </div>
+                </div>
+              </div>
+
+              <div style="margin-top: 8px">
+                <div class="form-row">
+                  <span style="width: 70px">自动分页</span>
+                  <label
+                    style="font-size: 12px; display: flex; align-items: center; gap: 6px"
+                  >
+                    <input type="checkbox" id="autoPagingCheckbox" checked />
+                    启用（按字数拆分过长卡片）
+                  </label>
+                </div>
+                <div class="form-row">
+                  <span style="width: 70px">每卡最多字数</span>
+                  <input
+                    type="number"
+                    id="maxCharsInput"
+                    class="input-number"
+                    value="600"
+                    min="200"
+                    max="1500"
+                    step="50"
+                  />
+                </div>
+              </div>
+
+              <div style="margin-top: 10px">
+                <div class="section-title">卡片背景</div>
+                <div class="section-sub">选择背景类型与风格（MVP 简版）</div>
+
+                <div style="margin-top: 6px">
+                  <div class="segmented" id="bgTypeSegmented">
+                    <button data-bgtype="none" class="active">无背景</button>
+                    <button data-bgtype="solid">纯色</button>
+                    <button data-bgtype="gradient">渐变</button>
+                  </div>
+                </div>
+
+                <div style="margin-top: 6px">
+                  <div class="section-sub">配色方案（系统主题）</div>
+                  <div class="theme-list" id="cardBgThemeList"></div>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top: 12px">
+              <div class="section-title">导出与复制</div>
+              <div class="section-sub">
+                公众号模式：复制 HTML；卡片模式：导出所有卡片图片并打包 ZIP。
+              </div>
+            </div>
+          </div>
+        </aside>
+      </main>
+
+      <footer class="footer">
+        <div class="footer-left">
+          <span class="footer-dot"></span>
+          <span>就绪</span>
+          <span id="docSummary">0 行 · 0 字</span>
+        </div>
+        <div>
+          <span>Markdown → 公众号 / 卡片 · 本地处理</span>
+        </div>
+      </footer>
+
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <script src="./md-app.js"></script>
+  </body>
+</html>
